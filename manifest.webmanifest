@@ -1,0 +1,12 @@
+{
+  "name": "C的私人厨房",
+  "short_name": "C的私厨",
+  "description": "Crina 的私人菜谱管理：视频+文字双视图、AI 智能整理、冰箱反查、周菜单购物清单",
+  "start_url": "index.html",
+  "display": "standalone",
+  "background_color": "#f5f6f8",
+  "theme_color": "#ff7a45",
+  "icons": [
+    {"src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+  ]
+}

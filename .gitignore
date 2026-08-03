@@ -1,0 +1,6 @@
+# 不纳入 Cloudflare Pages 上传 / 不进 git
+.edgeone/
+.workbuddy/
+.env
+.DS_Store
+node_modules/

@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#ff7a45" />
+<link rel="manifest" href="manifest.webmanifest" />
+<link rel="icon" href="icon.svg" type="image/svg+xml" />
+<title>C的私人厨房</title>
+<style>
+  :root{
+    --bg:#f5f6f8; --card:#ffffff; --ink:#1f2430; --sub:#8a90a0; --line:#eceef2;
+    --pri:#ff7a45; --pri-soft:#fff4ef; --green:#2bb673; --green-soft:#e9f8f0;
+    --amber:#f5a623; --shadow:0 6px 20px rgba(31,36,48,.06); --r:18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:#e9ecf1;font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink)}
+  body{display:flex;justify-content:center}
+  .app{width:100%;max-width:480px;min-height:100dvh;background:var(--bg);position:relative;display:flex;flex-direction:column;overflow:hidden}
+  .statusbar{height:env(safe-area-inset-top,0);background:var(--bg)}
+  .screen{flex:1;overflow-y:auto;display:none;padding-bottom:80px}
+  .screen.active{display:block}
+  .screen::-webkit-scrollbar{display:none}
+
+  .hdr{padding:14px 18px 10px;display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+  .hdr h1{font-size:24px;margin:0;font-weight:700}
+  .hdr .sub{color:var(--sub);font-size:13px;margin-top:2px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:46px;height:46px;border-radius:14px;flex:none;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(140deg,#ffb088,#ff8a5c 58%,#ff7a45);box-shadow:0 6px 16px rgba(255,122,69,.32)}
+  .brand .wt{font-size:22px;font-weight:800;letter-spacing:.5px;color:var(--ink)}
+  .brand .ws{font-size:12px;color:var(--sub);margin-top:1px}
+  .gear{margin-top:4px;font-size:22px;background:none;border:0;color:var(--sub)}
+  .search{margin:4px 18px 0;display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:11px 14px;box-shadow:var(--shadow)}
+  .search input{border:0;outline:0;flex:1;font-size:15px;background:transparent;color:var(--ink)}
+  .chips{display:flex;gap:8px;overflow-x:auto;padding:12px 18px 4px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none;padding:7px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);font-size:13px;color:var(--sub);white-space:nowrap}
+  .chip.on{background:var(--pri);color:#fff;border-color:var(--pri);font-weight:600}
+
+  .list{padding:10px 14px 10px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .rcard{background:var(--card);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);position:relative}
+  .rcard .cover{height:104px;display:flex;align-items:center;justify-content:center;font-size:34px;color:#fff;overflow:hidden;position:relative}
+  .rcard .cover img,.mrow .pc img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .rcard .body{padding:10px 11px 12px}
+  .rcard .ttl{font-size:15px;font-weight:600;line-height:1.25}
+  .rcard .meta{margin-top:6px;display:flex;align-items:center;gap:8px;color:var(--sub);font-size:12px}
+  .rcard .tags{margin-top:8px;display:flex;flex-wrap:wrap;gap:5px}
+  .rcard .tg{font-size:11px;color:var(--pri);background:var(--pri-soft);padding:2px 7px;border-radius:6px}
+  .rcard .add{position:absolute;top:8px;right:8px;width:30px;height:30px;border-radius:50%;background:rgba(0,0,0,.35);color:#fff;border:0;font-size:20px;line-height:1;display:flex;align-items:center;justify-content:center}
+  .src{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.4);color:#fff;font-size:10px;padding:3px 7px;border-radius:7px}
+
+  .tabs{position:absolute;bottom:0;left:0;right:0;height:calc(60px + env(safe-area-inset-bottom,0));padding-bottom:env(safe-area-inset-bottom,0);background:#fff;border-top:1px solid var(--line);display:flex;z-index:30}
+  .tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;color:var(--sub);font-size:11px;background:none;border:0}
+  .tab.on{color:var(--pri);font-weight:600}
+  .tab .ic{font-size:20px}
+
+  /* detail */
+  .detail{position:absolute;inset:0;background:var(--bg);z-index:40;display:none;flex-direction:column}
+  .detail.active{display:flex}
+  .dhead{display:flex;align-items:center;gap:10px;padding:12px 14px}
+  .dhead .back{font-size:24px;background:none;border:0;color:var(--ink)}
+  .dhead .ttl{flex:1;font-weight:600;font-size:17px}
+  .dhead .act{font-size:13px;color:var(--pri);background:none;border:0;font-weight:600}
+  .video{height:220px;background:linear-gradient(135deg,#2c3140,#454c5e);position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .video video{width:100%;height:100%;object-fit:cover;background:#000}
+  .video .ph{color:#fff;text-align:center;padding:0 24px}
+  .video .ph .big{font-size:40px;margin-bottom:8px}
+  .video .tline{position:absolute;bottom:10px;left:14px;right:14px;height:4px;background:rgba(255,255,255,.25);border-radius:2px}
+  .video .tline i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--pri);border-radius:2px;transition:width .25s}
+  .video .tlabel{position:absolute;top:10px;left:14px;background:rgba(0,0,0,.45);color:#fff;font-size:12px;padding:4px 9px;border-radius:8px}
+  .dtabs{display:flex;gap:18px;padding:12px 16px 0;border-bottom:1px solid var(--line);background:#fff}
+  .dtab{font-size:15px;color:var(--sub);padding-bottom:9px}
+  .dtab.on{color:var(--ink);font-weight:700;border-bottom:2px solid var(--pri)}
+  .dbody{flex:1;overflow-y:auto;padding:12px 16px 20px;background:#fff}
+  .step{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+  .step .ts{flex:none;background:var(--pri-soft);color:var(--pri);font-size:12px;font-weight:700;padding:6px 9px;border-radius:9px;min-width:54px;text-align:center}
+  .step.cur{background:var(--pri-soft);border-radius:12px;margin:0 -8px;padding:12px 8px}
+  .ing{display:flex;justify-content:space-between;padding:11px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .ing .amt{color:var(--sub)}
+  .note{color:var(--sub);font-size:14px;line-height:1.7;white-space:pre-wrap}
+  .delrow{padding:18px 0}
+  .delbtn{width:100%;background:#fff;color:#e24b4a;border:1px solid #f7c1c1;border-radius:12px;padding:13px;font-size:15px;font-weight:600}
+
+  /* fridge */
+  .fridge-pick{padding:14px 16px;background:#fff}
+  .fridge-pick .lab{font-size:13px;color:var(--sub);margin-bottom:8px}
+  .ingchips{display:flex;flex-wrap:wrap;gap:8px}
+  .ingchip{padding:8px 13px;border-radius:999px;background:var(--green-soft);color:#1c7a4d;font-size:13px;border:1px solid transparent}
+  .ingchip.on{background:var(--green);color:#fff}
+  .match-hd{padding:14px 16px 4px;font-size:14px;color:var(--sub)}
+  .match{padding:10px 14px 10px;display:flex;flex-direction:column;gap:10px}
+  .mrow{background:#fff;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:var(--shadow)}
+  .mrow .pc{width:42px;height:42px;border-radius:11px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:20px;flex:none;overflow:hidden;position:relative}
+  .mrow .info{flex:1;min-width:0}
+  .mrow .info .t{font-size:15px;font-weight:600}
+  .mrow .info .d{font-size:12px;color:var(--sub);margin-top:3px}
+  .mrow .bar{flex:none;font-size:12px;font-weight:700;color:var(--green)}
+
+  /* menu */
+  .week{padding:14px 14px 6px;display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+  .day{background:#fff;border-radius:12px;padding:8px 4px;text-align:center;box-shadow:var(--shadow)}
+  .day .dn{font-size:11px;color:var(--sub)}
+  .day .dv{font-size:18px;margin-top:4px}
+  .day.has{background:var(--pri-soft)}
+  .sec-hd{padding:14px 16px 6px;font-size:16px;font-weight:700;display:flex;justify-content:space-between;align-items:center}
+  .sec-hd .clr{font-size:13px;color:var(--sub);font-weight:400;background:none;border:0}
+  .shop{padding:6px 16px 10px;display:flex;flex-direction:column}
+  .srow{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);font-size:15px}
+  .srow .chk{width:22px;height:22px;border-radius:50%;border:2px solid var(--line);flex:none;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--green);cursor:pointer}
+  .srow .chk.on{background:var(--green);border-color:var(--green);color:#fff}
+  .srow .chk.on::after{content:"✓"}
+  .srow .info{flex:1;min-width:0}
+  .srow .info .nme{font-weight:500}
+  .srow .info .dishes{font-size:12px;color:var(--sub);margin-top:2px}
+  .srow.bought .info .nme{text-decoration:line-through;color:var(--sub)}
+  .srow .amt{color:var(--sub);font-size:13px;flex:none}
+  .empty{padding:50px 30px;text-align:center;color:var(--sub);font-size:14px;line-height:1.7}
+
+  /* fab + modal */
+  .fab{position:absolute;right:18px;bottom:calc(74px + env(safe-area-inset-bottom,0));width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#ff9a6c,#ff7a45);color:#fff;border:0;font-size:26px;box-shadow:0 8px 28px rgba(255,122,69,.35);z-index:25;display:flex;align-items:center;justify-content:center}
+  .modal{position:absolute;inset:0;background:var(--bg);z-index:50;display:none;flex-direction:column}
+  .modal.active{display:flex}
+  .mhead{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;padding-top:calc(16px + env(safe-area-inset-top,0));background:#fff;border-bottom:1px solid var(--line)}
+  .mhead h2{font-size:19px;margin:0;font-weight:700;color:var(--ink)}
+  .mhead .x{font-size:22px;background:none;border:0;color:var(--sub);width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;transition:background .15s}
+  .mhead .x:active{background:var(--bg)}
+  .mbody{flex:1;overflow-y:auto;padding:18px 18px 0}
+  .field{margin-bottom:18px}
+  .field label{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--sub);margin-bottom:8px;text-transform:uppercase;letter-spacing:.5px}
+  .field input,.field textarea{width:100%;border:1.5px solid var(--line);border-radius:13px;padding:13px 15px;font-size:15px;outline:0;font-family:inherit;background:#fff;color:var(--ink);transition:border-color .25s}
+  .field input:focus,.field textarea:focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-soft)}
+  .field textarea{height:88px;resize:none;line-height:1.65}
+
+  /* source type — modern segmented pills */
+  .src-cards{display:flex;gap:0;background:var(--bg);border-radius:12px;padding:4px;margin-bottom:6px}
+  .src-card{flex:1;border:0;border-radius:10px;padding:10px 6px;text-align:center;cursor:pointer;transition:all .25s cubic-bezier(.4,0,.2,1);background:transparent;color:var(--sub)}
+  .src-card.on{background:#fff;color:var(--pri);box-shadow:0 2px 8px rgba(31,36,48,.08);font-weight:600}
+  .src-card .sci{font-size:20px;margin-bottom:3px;display:block}
+  .src-card .sct{font-size:11px;font-weight:500}
+
+  .seg{display:none}
+
+  .aibtn{margin-top:10px;width:100%;background:var(--pri);color:#fff;border:0;border-radius:12px;padding:12px;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;transition:all .2s cubic-bezier(.4,0,.2,1);position:relative;overflow:hidden}
+  .aibtn::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.15),transparent);opacity:0;transition:opacity .2s}
+  .aibtn:active{transform:scale(.98)}
+  .aibtn:active::before{opacity:1}
+  .aic{vertical-align:-2px}
+  .aistatus{margin-top:10px;font-size:13px;line-height:1.7;display:none;white-space:pre-wrap;padding:12px 14px;border-radius:12px;border:1px solid transparent;font-weight:500}
+  .aistatus.ok{background:var(--green-soft);color:#1c7a4d;border-color:#bfe9d3}
+  .aistatus.info{background:#f8f9fb;color:#5a6270;border-color:#e8eaef}
+  .filebtn{display:inline-block;background:var(--bg);border:2px dashed var(--line);border-radius:13px;padding:20px;text-align:center;width:100%;color:var(--sub);font-size:13px;font-weight:500;transition:all .2s}
+  .filebtn:hover{border-color:var(--pri);color:var(--pri)}
+  .filebtn input{display:none}
+  .save{margin:0;padding:16px 20px;calc(env(safe-area-inset-bottom,0));background:var(--pri);color:#fff;border:0;border-radius:0;font-size:16px;font-weight:600;letter-spacing:.5px;position:relative;overflow:hidden}
+  .save::after{content:"";position:absolute;left:-10%;top:-50%;width:60%;height:200%;background:linear-gradient(135deg,rgba(255,255,255,.12),transparent);transform:rotate(18deg)}
+  /* share */
+  .share-card{background:linear-gradient(145deg,#ff8a5c,#e85a28);border-radius:18px;padding:22px 20px;color:#fff;margin-bottom:16px;position:relative;overflow:hidden}
+  .share-card::before{content:"";position:absolute;top:-30px;right:-20px;width:100px;height:100px;border-radius:50%;background:rgba(255,255,255,.1)}
+  .share-card::after{content:"";position:absolute;bottom:-40px;left:-10px;width:80px;height:80px;border-radius:50%;background:rgba(255,255,255,.07)}
+  .share-card .sc-name{font-size:22px;font-weight:800;margin-bottom:4px}
+  .share-card .sc-sub{font-size:12px;opacity:.8;margin-bottom:14px}
+  .share-card .sc-section{font-size:11px;text-transform:uppercase;letter-spacing:1.5px;opacity:.65;margin-top:14px;margin-bottom:5px}
+  .share-card .sc-ings{font-size:13px;line-height:1.75}
+  .share-card .sc-steps{font-size:13px;line-height:1.7;white-space:pre-wrap}
+  .share-card .sc-brand{margin-top:16px;font-size:11px;opacity:.55;text-align:right}
+  .share-actions{display:flex;gap:10px}
+  .share-actions button{flex:1;border-radius:12px;padding:12px;font-size:15px;font-weight:600;border:0;cursor:pointer}
+  .share-actions .copy{background:var(--pri);color:#fff}
+  .share-actions .native{background:var(--bg);color:var(--ink);border:1px solid var(--line)}
+  .settings .field input{margin-bottom:8px}
+  .hint{font-size:12px;color:var(--sub);line-height:1.65;margin-top:5px;opacity:.8}
+
+  .toast{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(31,36,48,.92);color:#fff;padding:12px 20px;border-radius:12px;font-size:14px;z-index:99;opacity:0;transition:opacity .2s;pointer-events:none;max-width:80%;text-align:center}
+  .toast.show{opacity:1}
+
+  /* explore / 探店 */
+  .psec-hd{padding:16px 16px 8px;font-size:15px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:6px}
+  .placelist{padding:0 14px 12px;display:flex;flex-direction:column;gap:12px}
+  .pcard{background:var(--card);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);padding:14px 15px;position:relative}
+  .pcard .pcity{display:inline-block;font-size:11px;font-weight:600;color:var(--pri);background:var(--pri-soft);padding:3px 9px;border-radius:7px;margin-bottom:8px}
+  .pcard .pname{font-size:17px;font-weight:700}
+  .pcard .pmeta{margin-top:5px;font-size:13px;color:var(--sub)}
+  .pcard .pmeta .stars{color:var(--amber)}
+  .pcard .pdishes{margin-top:8px;font-size:13px;color:var(--ink);line-height:1.6}
+  .pcard .ptags{margin-top:9px;display:flex;flex-wrap:wrap;gap:5px}
+  .pcard .tg{font-size:11px;color:var(--pri);background:var(--pri-soft);padding:2px 7px;border-radius:6px}
+  .pcard .pnote{margin-top:8px;font-size:12px;color:var(--sub);line-height:1.6;white-space:pre-wrap}
+  .pcard .popen{margin-top:11px}
+  .popenbtn{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--pri);background:var(--pri-soft);padding:8px 13px;border-radius:10px;border:0;cursor:pointer}
+  .stars-pick{display:flex;gap:6px;font-size:28px;color:#d8dbe3;cursor:pointer;line-height:1}
+  .stars-pick span.on{color:var(--amber)}
+  .city-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="statusbar"></div>
+
+  <div class="screen active" id="scr-home">
+    <div class="hdr">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="30" height="30" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 30c-3.3 0-5-2.5-5-5.2 0-2.4 1.4-4.2 3.6-4.7C10.6 17 12.4 13.5 16 13.5c2.4 0 4.4 1.2 5.6 3.1 1-2.3 3.3-3.6 6-3.6 3.1 0 5.6 2.2 6 5.2 2.4.3 4.4 2.1 4.4 4.9 0 3-2.3 5.6-5 5.6"/>
+            <path d="M12 30h24v7a2.2 2.2 0 0 1-2.2 2.2H14.2A2.2 2.2 0 0 1 12 37z"/>
+          </svg>
+        </div>
+        <div class="word">
+          <div class="wt">C的私人厨房</div>
+          <div class="ws" id="subtitle">Crina 的私厨笔记</div>
+        </div>
+      </div>
+      <button class="gear" onclick="openSettings()">⚙️</button>
+    </div>
+    <div class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a90a0" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+      <input id="q" placeholder="搜菜名、食材、标签…" oninput="applyFilter()" />
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="list" id="list"></div>
+  </div>
+
+  <div class="screen" id="scr-fridge">
+    <div class="hdr"><div><h1>冰箱模式</h1><div class="sub">选出现有的食材，反查能做的菜</div></div></div>
+    <div class="fridge-pick">
+      <div class="lab">点选你冰箱里有的食材</div>
+      <div class="ingchips" id="ingchips"></div>
+    </div>
+    <div class="match-hd" id="matchhd">还没选食材</div>
+    <div class="match" id="match"></div>
+  </div>
+
+  <div class="screen" id="scr-menu">
+    <div class="hdr"><div><h1>周菜单</h1><div class="sub">安排好一周，自动生成购物清单</div></div></div>
+    <div class="week" id="week"></div>
+    <div class="sec-hd">🛒 购物清单 <span style="font-size:12px;font-weight:400;color:var(--sub);margin-left:auto" id="shop-count"></span> <button class="clr" onclick="clearPlan()">清空</button></div>
+    <div class="shop" id="shop"></div>
+  </div>
+
+  <div class="screen" id="scr-explore">
+    <div class="hdr"><div><h1>探店打卡</h1><div class="sub">把好吃的店，按城市收好</div></div></div>
+    <div class="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#8a90a0" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+      <input id="pq" placeholder="搜店名、城市、推荐菜…" oninput="renderPlaces()" />
+    </div>
+    <div class="chips" id="citychips"></div>
+    <div class="placelist" id="placelist"></div>
+  </div>
+
+  <div class="detail" id="detail">
+    <div class="dhead">
+      <button class="back" onclick="closeDetail()">‹</button>
+      <div class="ttl" id="dttl">菜名</div>
+      <div style="display:flex;gap:12px">
+        <button class="act" onclick="editRecipe()">编辑</button>
+        <button class="act" style="color:var(--pri)" onclick="shareRecipe()">分享 ↗</button>
+      </div>
+    </div>
+    <div class="video" id="videobox">
+      <video id="vid" playsinline webkit-playsinline></video>
+      <div class="ph" id="vidph"></div>
+      <div class="tlabel" id="tlabel" style="display:none">▶ 00:00</div>
+      <div class="tline" id="tline" style="display:none"><i id="tprog"></i></div>
+    </div>
+    <div class="dtabs">
+      <div class="dtab on" onclick="switchDtab(this,'steps')">步骤</div>
+      <div class="dtab" onclick="switchDtab(this,'ings')">食材</div>
+      <div class="dtab" onclick="switchDtab(this,'note')">笔记</div>
+    </div>
+    <div class="dbody" id="dbody"></div>
+    <div class="delrow" style="padding:0 16px 20px"><button class="delbtn" onclick="deleteRecipe()">删除这道菜谱</button></div>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="mhead"><h2 id="modal-title">新建菜谱</h2><button class="x" onclick="closeModal()">×</button></div>
+    <div class="mbody">
+      <!-- 来源类型：图标卡片 -->
+      <div class="field">
+        <label>📎 来源类型</label>
+        <div class="src-cards" id="src-cards">
+          <div class="src-card on" data-t="link" onclick="setSrc('link',this)">
+            <span class="sci">🔗</span><span class="sct">视频链接</span>
+          </div>
+          <div class="src-card" data-t="local" onclick="setSrc('local',this)">
+            <span class="sci">📹</span><span class="sct">本地视频</span>
+          </div>
+          <div class="src-card" data-t="text" onclick="setSrc('text',this)">
+            <span class="sci">📝</span><span class="sct">文字菜谱</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 链接来源 -->
+      <div id="src-link" class="field">
+        <label>🔗 视频链接</label>
+        <input id="n-link" placeholder="粘贴抖音 / B站 / YouTube 链接" />
+        <div class="hint" style="margin-top:8px;padding:10px 12px;background:var(--bg);border-radius:10px;font-size:12px;line-height:1.65;color:var(--sub)">💡 粘贴链接后点 AI 整理可自动识别菜名。完整食材/步骤请切换到「文字菜谱」粘贴字幕。</div>
+        <button class="aibtn" onclick="aiExtract()"><svg class="aic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15c-1.7 0-2.5-1.3-2.5-2.6 0-1.2.7-2.1 1.8-2.4C5.6 8.5 6.8 6.7 8.7 6.7c1.3 0 2.3.6 2.9 1.6.5-1.1 1.6-1.8 2.9-1.8 1.6 0 2.8 1.1 3 2.6 1.2.2 2.2 1.1 2.2 2.5 0 1.5-1.1 2.8-2.5 2.8"/><path d="M5.5 15h13v3.2c0 .7-.5 1.3-1.2 1.3H6.7c-.7 0-1.2-.6-1.2-1.3z"/></svg>🤖 AI 智能整理</button>
+        <div class="aistatus" id="ai-status"></div>
+      </div>
+
+      <!-- 本地文件 -->
+      <div id="src-local" class="field" style="display:none">
+        <label>📹 本地视频文件</label>
+        <label class="filebtn">👆 点击选择视频文件（存入本机，关掉再开还在）
+          <input type="file" id="n-file" accept="video/*" onchange="onPickFile(this)" />
+        </label>
+        <div class="hint" id="filehint">选好后自动截取一帧做封面，视频保存在本机。</div>
+        <button class="aibtn" onclick="aiExtract()"><svg class="aic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15c-1.7 0-2.5-1.3-2.5-2.6 0-1.2.7-2.1 1.8-2.4C5.6 8.5 6.8 6.7 8.7 6.7c1.3 0 2.3.6 2.9 1.6.5-1.1 1.6-1.8 2.9-1.8 1.6 0 2.8 1.1 3 2.6 1.2.2 2.2 1.1 2.2 2.5 0 1.5-1.1 2.8-2.5 2.8"/><path d="M5.5 15h13v3.2c0 .7-.5 1.3-1.2 1.3H6.7c-.7 0-1.2-.6-1.2-1.3z"/></svg>🤖 AI 智能整理</button>
+        <div class="aistatus" id="ai-status2"></div>
+      </div>
+
+      <!-- 文字来源 -->
+      <div id="src-text" class="field" style="display:none">
+        <label>📝 粘贴文字菜谱 / 字幕</label>
+        <textarea id="n-text" placeholder="把网上的文字菜谱或视频字幕整段粘贴进来&#10;&#10;支持格式：&#10;• 菜名：xxx&#10;• 食材：番茄 2个 / 鸡蛋 3个&#10;• 步骤：1. xxx  2. xxx&#10;• 或带时间戳：00:00 打散鸡蛋"></textarea>
+        <div class="hint" style="margin-top:8px">✨ 粘贴文字菜谱或视频字幕，点 AI 整理自动解析（无需密钥）。</div>
+        <button class="aibtn" onclick="aiExtract()"><svg class="aic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15c-1.7 0-2.5-1.3-2.5-2.6 0-1.2.7-2.1 1.8-2.4C5.6 8.5 6.8 6.7 8.7 6.7c1.3 0 2.3.6 2.9 1.6.5-1.1 1.6-1.8 2.9-1.8 1.6 0 2.8 1.1 3 2.6 1.2.2 2.2 1.1 2.2 2.5 0 1.5-1.1 2.8-2.5 2.8"/><path d="M5.5 15h13v3.2c0 .7-.5 1.3-1.2 1.3H6.7c-.7 0-1.2-.6-1.2-1.3z"/></svg>🤖 AI 智能整理</button>
+        <div class="aistatus" id="ai-status3"></div>
+      </div>
+
+      <!-- 分割线 + 菜谱信息区 -->
+      <div style="height:1px;background:var(--line);margin:20px 0 16px;opacity:.6"></div>
+
+      <div class="field"><label>🍽️ 菜名</label><input id="n-name" placeholder="识别后自动填写，可改" /></div>
+      <div class="field"><label>🥬 食材（每行一个，可带用量）</label><textarea id="n-ing" placeholder="番茄 2个&#10;鸡蛋 3个&#10;葱 少许"></textarea></div>
+      <div class="field"><label>👨‍🍳 步骤（每行一步，可带时间戳）</label><textarea id="n-step" placeholder="00:00 打散鸡蛋&#10;01:20 下锅翻炒"></textarea></div>
+      <div class="field"><label>🏷️ 标签（逗号分隔）</label><input id="n-tags" placeholder="家常,快手,早餐" /></div>
+      <div class="field"><label>💡 笔记</label><textarea id="n-note" placeholder="小贴士、口味备注、难度…" style="height:64px"></textarea></div>
+    </div>
+    <button class="save" onclick="saveRecipe()">保存到我的厨房</button>
+  </div>
+
+  <div class="modal" id="place-modal">
+    <div class="mhead"><h2 id="place-title">添加探店</h2><button class="x" onclick="closePlaceModal()">×</button></div>
+    <div class="mbody">
+      <div class="field"><label>🏠 店名</label><input id="p-name" placeholder="例如：巷子口面馆" /></div>
+      <div class="field"><label>📍 城市</label><input id="p-city" placeholder="例如：上海" oninput="renderCityQuick()" />
+        <div class="city-quick" id="city-quick"></div>
+      </div>
+      <div class="field"><label>🔗 来自哪个视频</label><input id="p-link" placeholder="抖音 / B站 / 朋友圈链接（可留空）" /></div>
+      <div class="field"><label>📌 地址</label><input id="p-addr" placeholder="具体地址或商圈（可留空）" /></div>
+      <div class="field"><label>🍽️ 推荐菜（每行一个）</label><textarea id="p-dishes" placeholder="红烧肉&#10;糖醋小排"></textarea></div>
+      <div class="field"><label>💰 人均</label><input id="p-price" placeholder="例如：80（元）" /></div>
+      <div class="field"><label>⭐ 评分</label><div class="stars-pick" id="p-stars"></div></div>
+      <div class="field"><label>🏷️ 标签（逗号分隔）</label><input id="p-tags" placeholder="本帮菜,排队,回头客" /></div>
+      <div class="field"><label>💡 笔记</label><textarea id="p-note" placeholder="口味、必点、避坑…" style="height:64px"></textarea></div>
+    </div>
+    <button class="save" onclick="savePlace()">保存这家店</button>
+  </div>
+
+  <div class="detail" id="place-detail">
+    <div class="dhead">
+      <button class="back" onclick="closePlaceDetail()">‹</button>
+      <div class="ttl" id="pdttl">店名</div>
+      <div style="display:flex;gap:12px">
+        <button class="act" onclick="editPlace()">编辑</button>
+        <button class="act" style="color:var(--pri)" onclick="sharePlace()">分享 ↗</button>
+      </div>
+    </div>
+    <div class="dbody" id="pdbody" style="background:#fff;padding-top:16px"></div>
+    <div class="delrow" style="padding:0 16px 20px"><button class="delbtn" onclick="deletePlace()">删除这家店</button></div>
+  </div>
+
+  <div class="modal settings" id="settings">
+    <div class="mhead"><h2>设置</h2><button class="x" onclick="closeSettings()">×</button></div>
+    <div class="mbody">
+      <div class="field">
+        <label>API 地址（OpenAI 兼容）</label>
+        <input id="ai-endpoint" placeholder="https://api.openai.com/v1/chat/completions" />
+      </div>
+      <div class="field"><label>API Key</label><input id="ai-key" type="password" placeholder="sk-..." /></div>
+      <div class="field"><label>模型名</label><input id="ai-model" placeholder="gpt-4o-mini" /></div>
+      <div class="hint">填了密钥，「文字」来源点「智能整理」会调用大模型精修；不填也能用本地规则整理文字。⚠️ 浏览器直连 OpenAI 常被 CORS 拦截，建议填支持跨域的代理或本地模型（如 Ollama）地址。密钥仅存本机，不会上传。</div>
+
+      <div style="margin-top:16px;border-top:1px solid var(--line);padding-top:14px">
+        <label style="font-size:13px;font-weight:600">封面图生成（可选）</label>
+        <div class="hint" style="margin:6px 0 10px">填了密钥，「文字」菜谱整理后会用 AI 生成专属封面；留空则自动按菜名去免费图库抓一张真实食物照片当封面，无需密钥。</div>
+        <div class="field"><label>图像 API 地址（OpenAI 兼容）</label><input id="img-endpoint" placeholder="https://api.openai.com/v1/images/generations" /></div>
+        <div class="field"><label>API Key</label><input id="img-key" type="password" placeholder="sk-...（可留空）" /></div>
+        <div class="field"><label>模型名</label><input id="img-model" placeholder="dall-e-3" /></div>
+      </div>
+
+      <button class="save" style="margin-top:16px" onclick="saveAI()">保存设置</button>
+
+      <div style="margin-top:26px;border-top:1px solid var(--line);padding-top:18px">
+        <div style="font-size:15px;font-weight:700;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center">
+          <span>🏷️ 我的分类</span>
+          <button class="aibtn" style="width:auto;padding:7px 14px;font-size:13px" onclick="resetToDefaults()">恢复默认</button>
+        </div>
+        <div class="hint" style="margin-bottom:12px">自定义你的菜谱分类，首页筛选标签会同步更新。长按可拖拽排序（或删掉不用的）。</div>
+        <div id="tag-manager" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+        <div style="margin-top:10px;display:flex;gap:8px">
+          <input id="new-tag-input" placeholder="新分类名…" style="flex:1;border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px;outline:0" onkeydown="if(event.key==='Enter')addCustomTag()" />
+          <button class="aibtn" style="width:auto;padding:9px 16px" onclick="addCustomTag()">＋添加</button>
+        </div>
+      </div>
+
+      <div style="margin-top:26px;border-top:1px solid var(--line);padding-top:18px">
+        <div class="field" style="margin-bottom:10px">
+          <label>数据备份</label>
+          <div class="hint" style="margin-bottom:12px">导出会把菜谱（菜名 / 食材 / 带时间戳步骤 / 标签 / 笔记 / 来源链接）存成一个 JSON 文件，换浏览器或设备后用「导入」恢复。⚠️ 本地视频存在设备里、不会进备份文件，换设备后需重新导入视频。</div>
+          <button class="aibtn" onclick="exportBackup()">⬇️ 导出备份（JSON）</button>
+          <label class="filebtn" style="margin-top:10px">⬆️ 选择备份文件导入
+            <input type="file" id="importFile" accept="application/json,.json" onchange="importBackup(this)" />
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="share-modal">
+    <div class="mhead"><h2>分享菜谱</h2><button class="x" onclick="closeShareModal()">×</button></div>
+    <div class="mbody" id="share-body"></div>
+    <div style="padding:0 16px 22px"><div class="share-actions">
+      <button class="copy" onclick="copyShareCard()">📋 复制卡片</button>
+      <button class="native" onclick="nativeShare()">📤 发送给朋友</button>
+    </div></div>
+  </div>
+
+  <button class="fab" onclick="openAdd()">＋</button>
+
+  <div class="tabs">
+    <button class="tab on" data-s="home" onclick="go(this)"><div class="ic">🍳</div>菜谱</button>
+    <button class="tab" data-s="fridge" onclick="go(this)"><div class="ic">🧊</div>冰箱</button>
+    <button class="tab" data-s="menu" onclick="go(this)"><div class="ic">🗓️</div>菜单</button>
+    <button class="tab" data-s="explore" onclick="go(this)"><div class="ic">📍</div>探店</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ---------- storage ---------- */
+const LS_RECIPES="recipes_v1", LS_AI="ai_v1", LS_TAGS="customTags_v1", LS_PLACES="places_v1";
+const EMOJIS=["🍅","🥩","🥒","🍗","🥦","🥔","🥑","🌶️","🍲","🍛","🍜","🥘","🍱","🧆"];
+let recipes=loadRecipes();
+let aiCfg=loadAI();
+let places=loadPlaces();
+let activeTag="全部", plan=[], curR=null, srcType="link", editId=null, curObjURL=null;
+let currentScreen="home", activeCity="全部", editPlaceId=null, pRate=0, curPlace=null;
+const DEFAULT_TAGS=["家常","快手","早餐","素","荤","硬菜","宴客","减脂","凉菜","西式","辣","炖菜","汤","烘焙","甜点"];
+function getCustomTags(){try{const t=JSON.parse(localStorage.getItem(LS_TAGS));if(Array.isArray(t)&&t.length)return t;}catch(e){}return [...DEFAULT_TAGS];}
+function saveCustomTags(t){localStorage.setItem(LS_TAGS,JSON.stringify(t));}
+function getAllTags(){return ["全部",...getCustomTags()];}
+
+function loadRecipes(){
+  try{const r=JSON.parse(localStorage.getItem(LS_RECIPES));if(Array.isArray(r))return r;}catch(e){}
+  const seed=[
+    {id:1,name:"番茄炒蛋",emoji:"🍅",time:"15分钟",diff:"简单",rate:5,tags:["家常","快手","早餐","素"],srcType:"link",srcLabel:"视频·B站",link:"https://www.bilibili.com",local:false,
+      ings:[["番茄","2个"],["鸡蛋","3个"],["葱","少许"],["盐","适量"],["糖","1小勺"]],
+      steps:[["00:00","番茄切块，鸡蛋打散加少许盐"],["01:20","热油先炒蛋，盛出备用"],["02:40","下番茄炒出汁，加糖"],["03:30","倒回鸡蛋翻匀，撒葱出锅"]],
+      note:"糖是关键，能中和番茄酸味，更下饭。"},
+    {id:2,name:"凉拌黄瓜",emoji:"🥒",time:"8分钟",diff:"简单",rate:4,tags:["凉菜","素","快手","减脂"],srcType:"text",srcLabel:"文字",link:"",local:false,
+      ings:[["黄瓜","2根"],["蒜","3瓣"],["醋","1勺"],["香油","几滴"],["盐","适量"]],
+      steps:[["00:00","拍碎切段，加盐腌5分钟"],["00:40","倒掉水，加蒜醋香油拌匀"]],
+      note:"拍碎比切更入味。"}
+  ];
+  localStorage.setItem(LS_RECIPES,JSON.stringify(seed));return seed;
+}
+function saveRecipes(){localStorage.setItem(LS_RECIPES,JSON.stringify(recipes));}
+function loadAI(){try{return JSON.parse(localStorage.getItem(LS_AI))||{}}catch(e){return{}}}
+function saveAICfg(){localStorage.setItem(LS_AI,JSON.stringify(aiCfg));}
+function loadPlaces(){try{const r=JSON.parse(localStorage.getItem(LS_PLACES));if(Array.isArray(r))return r;}catch(e){}return [];}
+function savePlaces(){localStorage.setItem(LS_PLACES,JSON.stringify(places));}
+
+/* ---------- IndexedDB for video blobs ---------- */
+const DB_NAME="recipeVideoDB", STORE="videos";
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open(DB_NAME,1);r.onupgradeneeded=e=>{e.target.result.createObjectStore(STORE);};r.onsuccess=e=>res(e.target.result);r.onerror=e=>rej(e);});}
+async function putVideo(id,blob){const db=await openDB();return new Promise((res,rej)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).put(blob,String(id));tx.oncomplete=()=>res();tx.onerror=()=>rej();});}
+async function getVideo(id){const db=await openDB();return new Promise((res,rej)=>{const tx=db.transaction(STORE,"readonly");const rq=tx.objectStore(STORE).get(String(id));rq.onsuccess=()=>res(rq.result);rq.onerror=()=>rej();});}
+async function delVideo(id){const db=await openDB();return new Promise((res)=>{const tx=db.transaction(STORE,"readwrite");tx.objectStore(STORE).delete(String(id));tx.oncomplete=()=>res();});}
+
+/* ---------- helpers ---------- */
+const ALLINGS=["番茄","鸡蛋","葱","盐","糖","五花肉","冰糖","生抽","老抽","姜","八角","黄瓜","蒜","醋","香油","鸡翅","可乐","西兰花","土豆","干辣椒","牛油果","圣女果","柠檬","橄榄油","豆腐","肉末","豆瓣酱","花椒"];
+const C=["#ff8a5c","#f97316","#fb923c","#ea580c","#f59e0b","#dc2626","#ef4444","#f43f5e","#e11d48","#d97706"];
+function color(i){return C[i%C.length]}
+function coverInner(r,fallback){return r&&r.cover?`<img src="${r.cover}" alt="" onerror="this.remove()" />`:(fallback||"🍽️");}
+function stars(n){return "★".repeat(n)+"☆".repeat(5-n)}
+function parseTs(s){const p=String(s).split(":").map(Number);return (p[0]||0)*60+(p[1]||0)}
+function fmt(t){const m=Math.floor(t/60),s=Math.floor(t%60);return (m<10?"0":"")+m+":"+(s<10?"0":"")+s}
+
+/* ---------- nav ---------- */
+function go(t){
+  document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on"));t.classList.add("on");
+  const s=t.dataset.s;
+  document.querySelectorAll(".screen").forEach(x=>x.classList.remove("active"));
+  if(s==="me"){toast("「我的」页示意：设置里可配 AI");document.getElementById("scr-home").classList.add("active");currentScreen="home";return;}
+  document.getElementById("scr-"+s).classList.add("active");
+  currentScreen=s;
+  if(s==="explore"){renderCityChips();renderPlaces();}
+}
+function openAdd(){ if(currentScreen==="explore")openPlaceModal(); else openModal(); }
+
+/* ---------- home ---------- */
+function renderChips(){
+  const el=document.getElementById("chips");el.innerHTML="";
+  getAllTags().forEach(t=>{const c=document.createElement("div");c.className="chip"+(t===activeTag?" on":"");c.textContent=t;
+    c.onclick=()=>{activeTag=t;renderChips();applyFilter()};el.appendChild(c);});
+}
+function applyFilter(){
+  const q=(document.getElementById("q").value||"").toLowerCase();
+  const list=document.getElementById("list");list.innerHTML="";
+  recipes.filter(r=>{
+    if(activeTag!=="全部"&&!r.tags.includes(activeTag))return false;
+    if(q){const hay=(r.name+r.tags.join("")+r.ings.map(i=>i[0]).join("")).toLowerCase();if(!hay.includes(q))return false;}
+    return true;
+  }).forEach(r=>{
+    const d=document.createElement("div");d.className="rcard";
+    d.innerHTML=`<div class="cover" style="background:${color(r.id)}">${coverInner(r,r.emoji||"🍽️")}</div>
+      <div class="src">${r.srcLabel||""}</div>
+      <button class="add" onclick="event.stopPropagation();addToPlan(${r.id})">＋</button>
+      <div class="body"><div class="ttl">${r.name}</div>
+      <div class="meta">⏱ ${r.time||"—"} · <span style="color:var(--amber)">${stars(r.rate||0)}</span></div>
+      <div class="tags">${(r.tags||[]).slice(0,3).map(t=>`<span class="tg">${t}</span>`).join("")}</div></div>`;
+    d.onclick=()=>openDetail(r.id);list.appendChild(d);
+  });
+  document.getElementById("subtitle").textContent=`共 ${recipes.length} 道收藏`;
+  if(!list.children.length)list.innerHTML='<div class="empty" style="grid-column:1/3">没有匹配的菜谱，换个关键词试试</div>';
+}
+
+/* ---------- detail ---------- */
+async function openDetail(id){
+  curR=recipes.find(r=>r.id===id);if(!curR)return;
+  document.getElementById("dttl").textContent=curR.name;
+  const vid=document.getElementById("vid"),ph=document.getElementById("vidph");
+  const tl=document.getElementById("tlabel"),ln=document.getElementById("tline");
+  vid.style.display="none";ph.style.display="none";tl.style.display="none";ln.style.display="none";
+  vid.removeAttribute("src");vid.load();
+  if(curR.local){
+    try{
+      const blob=await getVideo(curR.id);
+      if(blob){if(curObjURL)URL.revokeObjectURL(curObjURL);curObjURL=URL.createObjectURL(blob);
+        vid.src=curObjURL;vid.style.display="block";tl.style.display="block";ln.style.display="block";
+        vid.ontimeupdate=()=>{tl.textContent="▶ "+fmt(vid.currentTime);document.getElementById("tprog").style.width=(vid.currentTime/(vid.duration||1)*100)+"%";
+          curR.steps.forEach((s,i)=>{if(parseTs(s[0])<=vid.currentTime)markCur(i);});};
+      }else{ph.style.display="block";ph.innerHTML='<div class="big">🎞️</div>本地视频未找到';}
+    }catch(e){ph.style.display="block";ph.innerHTML='<div class="big">⚠️</div>无法读取本地视频';}
+  }else if(curR.srcType==="link"&&curR.link){
+    ph.style.display="block";ph.innerHTML=`<div class="big">🔗</div><div style="margin-bottom:12px">来源：${curR.srcLabel}</div><button class="aibtn" style="max-width:200px;margin:0 auto" onclick="openOrig()">打开原视频 ↗</button>`;
+  }else{
+    ph.style.display="block";
+    if(curR.cover){
+      ph.innerHTML='<img src="'+curR.cover+'" style="max-width:100%;max-height:100%;border-radius:10px" onerror="this.remove()" />';
+    }else{
+      ph.innerHTML='<div class="big">📝</div>这道是文字菜谱，看右侧步骤即可';
+    }
+  }
+  switchDtab(document.querySelector(".dtab"),"steps");
+  document.getElementById("detail").classList.add("active");
+}
+function closeDetail(){document.getElementById("detail").classList.remove("active");const v=document.getElementById("vid");v.pause();if(curObjURL){URL.revokeObjectURL(curObjURL);curObjURL=null;}}
+function openOrig(){if(curR&&curR.link)window.open(curR.link,"_blank");}
+function switchDtab(el,kind){
+  document.querySelectorAll(".dtab").forEach(x=>x.classList.remove("on"));el.classList.add("on");
+  const b=document.getElementById("dbody");
+  if(kind==="steps"){
+    b.innerHTML=(curR.steps||[]).map((s,i)=>`<div class="step" id="st${i}"><div class="ts" onclick="seekTo(${i})">${s[0]}</div><div>${s[1]}</div></div>`).join("")||'<div class="empty">暂无步骤</div>';
+  }else if(kind==="ings"){
+    b.innerHTML=(curR.ings||[]).map(i=>`<div class="ing"><span>${i[0]}</span><span class="amt">${i[1]}</span></div>`).join("")||'<div class="empty">暂无食材</div>';
+  }else{
+    b.innerHTML=`<div class="note">${curR.note||"（暂无笔记）"}\n\n来源：${curR.srcLabel||"—"}${curR.link?"\n链接："+curR.link:""}\n难度：${curR.diff||"—"}</div>`;
+  }
+}
+function seekTo(i){
+  const v=document.getElementById("vid");
+  if(v&&v.src){v.currentTime=parseTs(curR.steps[i][0]);v.play();}
+  markCur(i);
+  const e=document.getElementById("st"+i);if(e)e.scrollIntoView({behavior:"smooth",block:"center"});
+}
+function markCur(i){document.querySelectorAll(".step").forEach(s=>s.classList.remove("cur"));const e=document.getElementById("st"+i);if(e)e.classList.add("cur");}
+
+/* ---------- fridge ---------- */
+function renderIngChips(){
+  const el=document.getElementById("ingchips");el.innerHTML="";
+  ALLINGS.forEach(n=>{const c=document.createElement("div");c.className="ingchip";c.textContent=n;
+    c.onclick=()=>{c.classList.toggle("on");runMatch()};el.appendChild(c);});
+}
+function runMatch(){
+  const pick=[...document.querySelectorAll(".ingchip.on")].map(c=>c.textContent);
+  const hd=document.getElementById("matchhd"),box=document.getElementById("match");box.innerHTML="";
+  if(!pick.length){hd.textContent="还没选食材";return;}
+  hd.textContent="能做的菜（按匹配度排序）";
+  const res=recipes.map(r=>{const names=r.ings.map(i=>i[0]);const hit=pick.filter(p=>names.includes(p)).length;
+    return {r,cover:hit/names.length,hit};}).filter(x=>x.hit>0).sort((a,b)=>b.cover-a.cover);
+  if(!res.length){box.innerHTML='<div class="empty">这些食材暂时凑不出完整菜，再加点别的？</div>';return;}
+  res.forEach(x=>{const d=document.createElement("div");d.className="mrow";
+    d.innerHTML=`<div class="pc" style="background:${color(x.r.id)}">${coverInner(x.r,x.r.emoji||"🍽️")}</div>
+      <div class="info"><div class="t">${x.r.name}</div><div class="d">已有 ${x.hit}/${x.r.ings.length} 样食材</div></div>
+      <div class="bar">${Math.round(x.cover*100)}%</div>`;
+    d.onclick=()=>openDetail(x.r.id);box.appendChild(d);});
+}
+
+/* ---------- plan / shopping ---------- */
+function addToPlan(id){if(plan.includes(id)){toast("已在周菜单里");return}plan.push(id);toast("已加入周菜单");renderPlan();}
+function renderPlan(){
+  const wd=["一","二","三","四","五","六","日"];const wk=document.getElementById("week");wk.innerHTML="";
+  wd.forEach((d,i)=>{const id=plan[i];const r=id?recipes.find(x=>x.id===id):null;
+    const el=document.createElement("div");el.className="day"+(r?" has":"");
+    el.innerHTML=`<div class="dn">周${d}</div><div class="dv">${r?r.emoji||"🍽️":"·"}</div>`;wk.appendChild(el);});
+  const shop=document.getElementById("shop");shop.innerHTML="";
+  if(!plan.length){shop.innerHTML='<div class="empty">去「菜谱」页点菜上的 ＋ 安排一周吧</div>';document.getElementById("shop-count").textContent="";return;}
+  const ingMap={};plan.forEach(id=>{const r=recipes.find(x=>x.id===id);if(r)(r.ings||[]).forEach(([n])=>{if(!ingMap[n])ingMap[n]=[];ingMap[n].push(r.name);});});
+  const boughtSet=new Set(JSON.parse(localStorage.getItem("shopBought_v1")||"[]"));
+  let total=0, bought=0;
+  Object.entries(ingMap).sort().forEach(([n,dishes])=>{
+    total++;
+    const isBought=boughtSet.has(n);
+    if(isBought)bought++;
+    const e=document.createElement("div");e.className="srow"+(isBought?" bought":"");
+    e.innerHTML=`<div class="chk${isBought?" on":""}" onclick="toggleBought(this,'${n}')"></div>
+      <div class="info"><div class="nme">${n}</div><div class="dishes">用于：${dishes.join("、")}</div></div>
+      <span class="amt">${dishes.length}道</span>`;
+    shop.appendChild(e);
+  });
+  document.getElementById("shop-count").textContent=total?` ${bought}/${total} 已买`:"";
+}
+let shopBought=new Set(JSON.parse(localStorage.getItem("shopBought_v1")||"[]"));
+function toggleBought(el,name){
+  if(shopBought.has(name)){shopBought.delete(name);el.classList.remove("on");el.parentElement.classList.remove("bought");}
+  else{shopBought.add(name);el.classList.add("on");el.parentElement.classList.add("bought");}
+  localStorage.setItem("shopBought_v1",JSON.stringify([...shopBought]));
+  renderPlan();
+}
+function clearPlan(){plan=[];shopBought.clear();localStorage.removeItem("shopBought_v1");renderPlan();toast("已清空")}
+
+/* ---------- 探店打卡 ---------- */
+function renderCityChips(){
+  const cities=[...new Set(places.map(p=>p.city).filter(Boolean))];
+  const el=document.getElementById("citychips");el.innerHTML="";
+  ["全部",...cities].forEach(c=>{const chip=document.createElement("div");chip.className="chip"+(c===activeCity?" on":"");chip.textContent=c;
+    chip.onclick=()=>{activeCity=c;renderCityChips();renderPlaces();};el.appendChild(chip);});
+}
+function renderPlaces(){
+  const q=(document.getElementById("pq").value||"").toLowerCase();
+  const list=document.getElementById("placelist");list.innerHTML="";
+  const arr=places.filter(p=>{
+    if(activeCity!=="全部"&&(p.city||"")!==activeCity)return false;
+    if(q){const hay=(p.name+(p.city||"")+(p.dishes||[]).join("")+(p.tags||[]).join("")).toLowerCase();if(!hay.includes(q))return false;}
+    return true;
+  });
+  if(!arr.length){list.innerHTML='<div class="empty" style="padding:50px 30px">还没有记录，点右下角 ＋ 添加一家店</div>';return;}
+  const groups={};arr.forEach(p=>{const c=p.city||"未填城市";(groups[c]=groups[c]||[]).push(p);});
+  Object.keys(groups).sort().forEach(city=>{
+    const sec=document.createElement("div");sec.className="psec-hd";sec.innerHTML="📍 "+city;list.appendChild(sec);
+    groups[city].forEach(p=>{
+      const d=document.createElement("div");d.className="pcard";
+      const starsHtml="★".repeat(p.rate||0)+"☆".repeat(5-(p.rate||0));
+      const dishes=(p.dishes||[]).join("、");
+      const tags=(p.tags||[]).slice(0,4).map(t=>`<span class="tg">${t}</span>`).join("");
+      const openBtn=p.link?`<div class="popen"><button class="popenbtn" onclick="event.stopPropagation();window.open('${p.link}','_blank')">🔗 打开原视频 ↗</button></div>`:"";
+      d.innerHTML=`<span class="pcity">📍 ${city}</span>
+        <div class="pname">${p.name}</div>
+        <div class="pmeta"><span class="stars">${starsHtml}</span> · 人均 ¥${p.price||"—"}</div>
+        ${dishes?`<div class="pdishes">推荐：${dishes}</div>`:""}
+        ${tags?`<div class="ptags">${tags}</div>`:""}
+        ${p.note?`<div class="pnote">💡 ${p.note}</div>`:""}
+        ${openBtn}`;
+      d.onclick=()=>openPlaceDetail(p.id);list.appendChild(d);
+    });
+  });
+}
+function renderCityQuick(){
+  const el=document.getElementById("city-quick");if(!el)return;
+  const cities=[...new Set(places.map(p=>p.city).filter(Boolean))];
+  if(!cities.length){el.innerHTML="";return;}
+  el.innerHTML="";
+  cities.slice(0,8).forEach(c=>{const b=document.createElement("button");b.type="button";b.textContent=c;
+    b.style.cssText="font-size:12px;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--sub);cursor:pointer";
+    b.onclick=()=>{document.getElementById("p-city").value=c;el.innerHTML="";};el.appendChild(b);});
+}
+function renderStarPick(){
+  const el=document.getElementById("p-stars");if(!el)return;el.innerHTML="";
+  for(let i=1;i<=5;i++){const s=document.createElement("span");s.textContent="★";if(i<=pRate)s.className="on";s.onclick=()=>{pRate=i;renderStarPick();};el.appendChild(s);}
+}
+function openPlaceModal(){editPlaceId=null;document.getElementById("place-title").textContent="添加探店";resetPlaceModal();document.getElementById("place-modal").classList.add("active");}
+function closePlaceModal(){document.getElementById("place-modal").classList.remove("active");resetPlaceModal();}
+function resetPlaceModal(){pRate=0;renderStarPick();
+  ["p-name","p-city","p-link","p-addr","p-dishes","p-price","p-tags","p-note"].forEach(id=>{const e=document.getElementById(id);if(e)e.value="";});
+  const q=document.getElementById("city-quick");if(q)q.innerHTML="";
+}
+function savePlace(){
+  const name=document.getElementById("p-name").value.trim();
+  if(!name){toast("先填店名");return;}
+  const city=document.getElementById("p-city").value.trim();
+  const link=document.getElementById("p-link").value.trim();
+  const addr=document.getElementById("p-addr").value.trim();
+  const dishes=document.getElementById("p-dishes").value.split("\n").map(s=>s.trim()).filter(Boolean);
+  const price=document.getElementById("p-price").value.trim();
+  const tags=document.getElementById("p-tags").value.split(/[,，]/).filter(Boolean).map(t=>t.trim());
+  const note=document.getElementById("p-note").value.trim();
+  const data={name,city,link,addr,dishes,price,rate:pRate,tags:tags.length?tags:["未分类"],note:note||""};
+  if(editPlaceId){const idx=places.findIndex(p=>p.id===editPlaceId);if(idx>=0)places[idx]={...places[idx],...data};toast("已更新："+name);}
+  else{data.id=Date.now();places.unshift(data);toast("已保存："+name);}
+  savePlaces();closePlaceModal();renderCityChips();renderPlaces();
+}
+function openPlaceDetail(id){
+  curPlace=places.find(p=>p.id===id);if(!curPlace)return;
+  document.getElementById("pdttl").textContent=curPlace.name;
+  const p=curPlace;
+  const starsHtml="★".repeat(p.rate||0)+"☆".repeat(5-(p.rate||0));
+  const dishes=(p.dishes||[]).map(d=>`<div class="ing"><span>${d}</span></div>`).join("")||'<div class="empty">暂无推荐菜</div>';
+  const tags=(p.tags||[]).map(t=>`<span class="tg" style="color:var(--pri);background:var(--pri-soft);padding:2px 7px;border-radius:6px;font-size:11px;margin-right:5px">${t}</span>`).join("");
+  const openBtn=p.link?`<div style="margin:14px 0"><button class="aibtn" style="max-width:240px" onclick="window.open('${p.link}','_blank')">🔗 打开原视频 ↗</button></div>`:"";
+  document.getElementById("pdbody").innerHTML=`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      <span style="font-size:12px;font-weight:600;color:var(--pri);background:var(--pri-soft);padding:4px 10px;border-radius:8px">📍 ${p.city||"未填城市"}</span>
+      <span class="stars" style="color:var(--amber);font-size:18px">${starsHtml}</span>
+    </div>
+    ${p.addr?`<div style="font-size:14px;color:var(--sub);margin-bottom:4px">📌 ${p.addr}</div>`:""}
+    ${p.price?`<div style="font-size:14px;color:var(--sub);margin-bottom:8px">💰 人均 ¥${p.price}</div>`:""}
+    ${openBtn}
+    <div style="font-size:15px;font-weight:700;margin:6px 0 8px">🍽️ 推荐菜</div>
+    ${dishes}
+    ${tags?`<div style="margin-top:12px">${tags}</div>`:""}
+    ${p.note?`<div class="note" style="margin-top:14px">💡 ${p.note}</div>`:""}`;
+  document.getElementById("place-detail").classList.add("active");
+}
+function closePlaceDetail(){document.getElementById("place-detail").classList.remove("active");}
+function editPlace(){editPlaceId=curPlace.id;document.getElementById("place-title").textContent="编辑探店";resetPlaceModal();
+  document.getElementById("p-name").value=curPlace.name;
+  document.getElementById("p-city").value=curPlace.city||"";
+  document.getElementById("p-link").value=curPlace.link||"";
+  document.getElementById("p-addr").value=curPlace.addr||"";
+  document.getElementById("p-dishes").value=(curPlace.dishes||[]).join("\n");
+  document.getElementById("p-price").value=curPlace.price||"";
+  document.getElementById("p-tags").value=(curPlace.tags||[]).join(",");
+  document.getElementById("p-note").value=curPlace.note||"";
+  pRate=curPlace.rate||0;renderStarPick();
+  document.getElementById("place-modal").classList.add("active");closePlaceDetail();
+}
+function deletePlace(){if(!curPlace)return;if(!confirm("确定删除「"+curPlace.name+"」？"))return;
+  places=places.filter(p=>p.id!==curPlace.id);savePlaces();closePlaceDetail();renderCityChips();renderPlaces();toast("已删除");}
+function sharePlace(){
+  if(!curPlace)return;const p=curPlace;
+  const stars="★".repeat(p.rate||0)+"☆".repeat(5-(p.rate||0));
+  const dishesText=(p.dishes||[]).map(d=>"• "+d).join("\n");
+  shareText=`📍 ${p.name}
+🏙️ 城市：${p.city||"—"}
+⭐ 评分：${stars}${p.price?"  |  人均 ¥"+p.price:""}
+${p.addr?"📌 地址："+p.addr:""}
+${dishesText?"🍽️ 推荐菜\n"+dishesText:""}
+${p.tags&&p.tags.length?"🏷️ "+(p.tags.join("、")):""}
+${p.note?"💡 "+p.note:""}
+${p.link?"🔗 原视频："+p.link:""}
+—— 来自「C的私人厨房」`;
+  shareHtml=`<div class="share-card">
+    <div class="sc-name">📍 ${p.name}</div>
+    <div class="sc-sub">${([p.city,...(p.tags||[])].filter(Boolean).join(" · "))||"探店打卡"}</div>
+    <div class="sc-section">评分</div>
+    <div class="sc-ings">${stars}${p.price?"  ·  人均 ¥"+p.price:""}</div>
+    ${p.addr?"<div style='margin-top:8px;font-size:13px;opacity:.85'>📌 "+p.addr+"</div>":""}
+    <div class="sc-section">推荐菜</div>
+    <div class="sc-steps">${dishesText||"<span style='opacity:.5'>暂无</span>"}${p.tags&&p.tags.length?"\n🏷️ "+(p.tags.join("、")):""}</div>
+    ${p.note?"<div style='margin-top:12px;font-size:12px;opacity:.7'>💡 "+p.note+"</div>":""}
+    <div class="sc-brand">— C的私人厨房</div>
+  </div>`;
+  shareTitle=p.name+" — C的私人厨房";
+  showShare();
+}
+
+/* ---------- add / edit ---------- */
+function openModal(){editId=null;document.getElementById("modal-title").textContent="新建菜谱";resetModal();document.getElementById("modal").classList.add("active");}
+function closeModal(){document.getElementById("modal").classList.remove("active");resetModal();}
+function editRecipe(){editId=curR.id;document.getElementById("modal-title").textContent="编辑菜谱";resetModal();
+  document.getElementById("n-name").value=curR.name;
+  document.getElementById("n-ing").value=(curR.ings||[]).map(i=>i.join(" ")).join("\n");
+  document.getElementById("n-step").value=(curR.steps||[]).map(i=>i.join(" ")).join("\n");
+  document.getElementById("n-tags").value=(curR.tags||[]).join(",");
+  document.getElementById("n-note").value=curR.note||"";
+  setSrc(curR.srcType||"text",document.querySelector(`#src-cards .src-card[data-t="${curR.srcType||'text'}"]`));
+  if(curR.srcType==="link")document.getElementById("n-link").value=curR.link||"";
+  if(curR.local)document.getElementById("filehint").textContent="已存本地视频（可重新选择替换）";
+  document.getElementById("modal").classList.add("active");
+  closeDetail();
+}
+function setSrc(t,el){
+  srcType=t;
+  document.querySelectorAll("#src-cards .src-card").forEach(c=>c.classList.remove("on"));
+  el.classList.add("on");
+  document.getElementById("src-link").style.display=t==="link"?"block":"none";
+  document.getElementById("src-local").style.display=t==="local"?"block":"none";
+  document.getElementById("src-text").style.display=t==="text"?"block":"none";
+}
+let pendingFile=null, pendingCover=null;
+function onPickFile(input){
+  const f=input.files[0];
+  if(f){document.getElementById("filehint").textContent="已选择："+f.name;snapshotCover(f);}
+}
+function snapshotCover(file){
+  pendingCover=null;
+  const v=document.createElement("video");v.preload="metadata";v.muted=true;
+  v.src=URL.createObjectURL(file);
+  v.onloadedmetadata=()=>{try{v.currentTime=Math.min(1,(v.duration||3)/3);}catch(e){}};
+  v.onseeked=()=>{
+    try{
+      const c=document.createElement("canvas");
+      const w=480,h=Math.max(1,Math.round(480*(v.videoHeight/v.videoWidth||0.5625)));
+      c.width=w;c.height=h;c.getContext("2d").drawImage(v,0,0,w,h);
+      pendingCover=c.toDataURL("image/jpeg",0.6);
+    }catch(e){pendingCover=null;}
+    try{URL.revokeObjectURL(v.src);}catch(e){}
+  };
+  v.onerror=()=>{try{URL.revokeObjectURL(v.src);}catch(e){}pendingCover=null;};
+}
+function saveRecipe(){
+  const name=document.getElementById("n-name").value.trim();
+  if(!name){toast("先写个菜名（可点 AI 自动整理）");return;}
+  const fileInput=document.getElementById("n-file");
+  const file=fileInput.files[0];
+  const ings=(document.getElementById("n-ing").value.split("\n").filter(Boolean)).map(l=>{const p=l.split(/[ 　]/);return [p[0],p.slice(1).join(" ")||"适量"];});
+  const steps=(document.getElementById("n-step").value.split("\n").filter(Boolean)).map(l=>{const m=l.match(/^(\d+:\d+)\s*(.*)/);return m?[m[1],m[2]]:["00:00",l];});
+  const tags=(document.getElementById("n-tags").value.split(/[,，]/).filter(Boolean)).map(t=>t.trim());
+  const link=document.getElementById("n-link").value.trim();
+  const note=document.getElementById("n-note").value.trim();
+  let local=srcType==="local"&&!!file;
+  if(editId&&curR.local&&srcType==="local"&&!file)local=true;
+  const srcLabel=srcType==="link"?"视频·链接":srcType==="local"?"视频·本地":"文字";
+  const cover=editId?(curR.cover||pendingCover||null):(pendingCover||null);
+  const data={name,emoji:EMOJIS[Math.floor(Math.random()*EMOJIS.length)],time:"自定",diff:"—",rate:0,
+    tags:tags.length?tags:["未分类"],srcType,srcLabel,link,local,cover,
+    ings:ings.length?ings:[["待补充",""]],steps:steps.length?steps:[["00:00","待补充"]],note:note||"（暂无笔记）"};
+  if(editId){
+    const idx=recipes.findIndex(r=>r.id===editId);
+    recipes[idx]={...recipes[idx],...data};
+    if(file){putVideo(editId,file).catch(()=>toast("视频保存失败"));recipes[idx].local=true;}
+    toast("已更新："+name);
+  }else{
+    data.id=Date.now();recipes.unshift(data);
+    if(file)putVideo(data.id,file).catch(()=>toast("视频保存失败"));
+    toast("已保存："+name);
+  }
+  saveRecipes();closeModal();applyFilter();
+}
+function deleteRecipe(){
+  if(!curR)return;
+  if(!confirm("确定删除「"+curR.name+"」？"))return;
+  if(curR.local)delVideo(curR.id).catch(()=>{});
+  recipes=recipes.filter(r=>r.id!==curR.id);saveRecipes();
+  closeDetail();applyFilter();toast("已删除");
+}
+function resetModal(){
+  pendingCover=null;
+  document.querySelectorAll("#modal input,#modal textarea").forEach(e=>e.value="");
+  document.getElementById("ai-status").style.display="none";
+  document.getElementById("ai-status2").style.display="none";
+  document.getElementById("ai-status3").style.display="none";
+  document.getElementById("filehint").textContent="选好后自动截取一帧做封面，视频保存在本机。";
+  setSrc("link",document.querySelector("#src-cards .src-card"));
+}
+
+/* ---------- AI ---------- */
+let lastVisionName="";
+function coverByName(name){
+  name=(name||"").trim();if(!name)return;
+  if(aiCfg&&aiCfg.imgKey&&aiCfg.imgEndpoint){genCoverImage(name);return;}
+  pendingCover="https://loremflickr.com/640/360/"+encodeURIComponent(name)+",food,dish";
+}
+async function genCoverImage(name){
+  try{
+    const r=await fetch(aiCfg.imgEndpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+aiCfg.imgKey},
+      body:JSON.stringify({model:aiCfg.imgModel||"dall-e-3",prompt:"美食摄影风格的高清菜品图："+name+"，居中构图，干净浅色背景，诱人光泽，专业摆盘",n:1,size:"1024x1024",response_format:"b64_json"})});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const j=await r.json();const b64=j.data&&j.data[0]&&j.data[0].b64_json;
+    if(b64)pendingCover="data:image/png;base64,"+b64;else throw new Error("无图片返回");
+  }catch(e){pendingCover="https://loremflickr.com/640/360/"+encodeURIComponent(name)+",food,dish";}
+}
+const AI_KW=["家常","快手","早餐","素","荤","硬菜","宴客","减脂","凉菜","西式","辣","炖菜","汤","烘焙","甜点","宝宝"];
+const AI_MEAT=["肉","鸡","牛","羊","猪","鱼","虾","蟹","火腿","培根","五花"];
+function localParse(text){
+  const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  if(!lines.length)return null;
+  let name="";
+  const nL=lines.find(l=>/^(菜名|名称|名字|菜品|标题)\s*[:：]/.test(l));
+  if(nL)name=nL.replace(/^(菜名|名称|名字|菜品|标题)\s*[:：]/,"").trim();
+  if(!name&&/^[《「『【]/.test(lines[0]))name=lines[0].replace(/^[《「『【]|[】』」】]$/g,"").trim();
+  if(!name&&lines[0].length<=16&&!/[\d：:\/]/.test(lines[0])&&!/[【】（）()【】]/.test(lines[0]))name=lines[0];
+  const ings=[],steps=[],tags=new Set();
+  lines.forEach(l=>{
+    if(name&&l===name)return;
+    let m=l.match(/^(\d{1,2}:\d{2})\s*(.*)/);
+    if(m){steps.push([m[1],m[2].trim()||("步骤"+(steps.length+1))]);return;}
+    m=l.match(/^[（(]?\d+[）).、]\s*(.*)/);
+    if(m&&l.length<80){steps.push(["00:00",m[1].trim()||("步骤"+(steps.length+1))]);return;}
+    if(/[0-9一二三四五六七八九十两半]/.test(l)&&/(个|根|克|g|kg|ml|毫升|勺|茶匙|汤匙|杯|片|瓣|斤|升|把|块|只|条|颗|粒|适量|少许|份|包|袋|碗|碟|张)/i.test(l)){
+      const p=l.split(/\s+/);ings.push([p[0],p.slice(1).join(" ")||"适量"]);return;
+    }
+    if(/[:：]/.test(l)&&!/^https?:\/\//.test(l)){
+      const [a,b]=l.split(/[:：]/);ings.push([a.trim(),b.trim()||"适量"]);return;
+    }
+    steps.push(["00:00",l]);
+  });
+  AI_KW.forEach(t=>{if(text.includes(t))tags.add(t);});
+  if(!tags.size)tags.add(AI_MEAT.some(m=>text.includes(m))?"荤":"素");
+  return {name:name||"未命名菜谱",ings:ings.length?ings:[["待补充",""]],steps:steps.length?steps:[["00:00","待补充"]],tags:[...tags].slice(0,4)};
+}
+function localFill(text,statusEl){
+  const d=localParse(text);
+  if(!d){statusEl.className="aistatus info";statusEl.style.display="block";statusEl.textContent="没识别出内容，换个格式（每行一项）再试。";return false;}
+  document.getElementById("n-name").value=d.name;
+  document.getElementById("n-ing").value=d.ings.map(i=>i.join(" ")).join("\n");
+  document.getElementById("n-step").value=d.steps.map(i=>i.join(" ")).join("\n");
+  document.getElementById("n-tags").value=d.tags.join(",");
+  statusEl.className="aistatus ok";statusEl.style.display="block";
+  coverByName(d.name);
+  statusEl.textContent="✅ 已按规则智能整理（无需密钥）并自动配封面。请核对后保存。";
+  return true;
+}
+function extractFromLink(link){
+  // 从 URL 或标题文字中提取可能的菜名
+  const decoded=decodeURIComponent(link);
+  // 常见菜名关键词匹配
+  const dishPatterns=[
+    /([^\w\s]?)(红烧|糖醋|清蒸|白灼|油焖|干煸|爆炒|水煮|蒜蓉|香煎|孜然|酱烧|椒盐|麻辣|酸辣|凉拌|卤|烤|炖|煮|炸|煎|炒|焖|煲|羹|汤|饼|面|饭|包|卷|饺|粥)([^\w\s]?[\u4e00-\u9fa5]{1,6})/g,
+    /([\u4e00-\u9fa5]{2,8})(做法|教程|食谱|怎么做|怎么做的?|教学|秘制|家常|懒人版)/g,
+    /【([^】]{2,10})】/g,
+    /「([^」]{2,10})」/g,
+    /"([^"]{2,10})"/g,
+  ];
+  for(const p of dishPatterns){
+    let m;
+    while((m=p.exec(decoded))!==null){
+      const candidate=(m[1]||"")+m.slice(2).join("").trim();
+      if(candidate.length>=2&&candidate.length<=12&&!/(http|www\.|bilibili|douyin|youtube|v\.youku|iqiyi|weibo)/i.test(candidate)){
+        return candidate.replace(/[#@\*\/\\]/g,"").trim();
+      }
+    }
+  }
+  return null;
+}
+function demoFill(statusEl){
+  statusEl.className="aistatus info";statusEl.style.display="block";
+  statusEl.textContent="ℹ️ 链接模式无法自动抓取视频内容。请切换到「文字菜谱」，把视频字幕或文字菜谱粘贴进去，再点 AI 整理即可自动解析（无需密钥）。";
+}
+function aiExtract(){
+  const statusEl=srcType==="link"?document.getElementById("ai-status")
+    :srcType==="local"?document.getElementById("ai-status2"):document.getElementById("ai-status3");
+  statusEl.style.display="block";
+  if(srcType==="text"){
+    const text=document.getElementById("n-text").value.trim();
+    if(!text){statusEl.className="aistatus info";statusEl.textContent="先粘贴文字菜谱或视频字幕，再点整理。";return;}
+    if(aiCfg&&aiCfg.key&&aiCfg.endpoint){doRealAI(text,statusEl);return;}
+    localFill(text,statusEl);return;
+  }
+  if(srcType==="local"){doRealVision(statusEl);return;}
+  // link 模式：尝试从链接文字提取线索
+  const linkVal=document.getElementById("n-link").value.trim();
+  if(linkVal){
+    // 尝试从 URL / 标题文字中提取菜名线索
+    const hint=extractFromLink(linkVal);
+    if(hint){
+      document.getElementById("n-name").value=hint;
+      statusEl.className="aistatus ok";statusEl.style.display="block";
+      statusEl.textContent="✅ 已从链接识别出可能菜名：「"+hint+"」。建议切换到「文字菜谱」粘贴字幕以获取完整食材和步骤（无需密钥）。";
+      coverByName(hint);
+      return;
+    }
+  }
+  demoFill(statusEl);
+}
+async function doRealAI(text,statusEl){
+  statusEl.className="aistatus info";statusEl.textContent="🤖 调用大模型整理中…";
+  const prompt=`把下面菜谱内容整理成 JSON，字段：name(菜名), ings(数组，每项["食材","用量"]), steps(数组，每项["时间戳MM:SS或00:00","步骤"]), tags(数组)。只返回 JSON，不要解释。\n内容：\n${text}`;
+  try{
+    const r=await fetch(aiCfg.endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+aiCfg.key},
+      body:JSON.stringify({model:aiCfg.model||"gpt-4o-mini",messages:[{role:"user",content:prompt}],temperature:0.3})});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const j=await r.json();const content=j.choices&&j.choices[0].message.content;
+    const m=content.match(/\{[\s\S]*\}/);if(!m)throw new Error("返回无 JSON");
+    const d=JSON.parse(m[0]);
+    document.getElementById("n-name").value=d.name||"";
+    document.getElementById("n-ing").value=(d.ings||[]).map(i=>Array.isArray(i)?i.join(" "):i).join("\n");
+    document.getElementById("n-step").value=(d.steps||[]).map(i=>Array.isArray(i)?i.join(" "):i).join("\n");
+    document.getElementById("n-tags").value=(d.tags||[]).join(",");
+    statusEl.className="aistatus ok";coverByName(d.name||"");statusEl.textContent="✅ 大模型已整理完成并自动配封面，请核对后保存。";
+  }catch(e){
+    localFill(text,statusEl);
+    statusEl.className="aistatus info";
+    statusEl.textContent="✅ 已用本地规则整理（大模型调用失败："+e.message+"，多为浏览器 CORS/密钥问题）。请核对后保存。";
+  }
+}
+async function doRealVision(statusEl){
+  if(!pendingCover||!pendingCover.startsWith("data:image")){
+    statusEl.className="aistatus info";statusEl.textContent="ℹ️ 先选一个视频文件，再点 AI 整理。";return;
+  }
+  if(!(aiCfg&&aiCfg.key&&aiCfg.endpoint)){
+    statusEl.className="aistatus info";
+    statusEl.textContent="ℹ️ 已用视频首帧做封面。识别菜名需填视觉模型密钥（设置里，建议 gpt-4o + 跨域代理）；也可直接手填菜名。";
+    return;
+  }
+  statusEl.className="aistatus info";statusEl.textContent="🤖 正在识别视频画面…";
+  try{
+    const r=await fetch(aiCfg.endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+aiCfg.key},
+      body:JSON.stringify({model:aiCfg.model||"gpt-4o",messages:[{role:"user",content:[
+        {type:"text",text:"这是一段做菜视频的某一帧画面。请识别并返回 JSON：name(菜名), ings(数组，每项[\"食材\",\"用量或适量\"]), steps(数组，每项[\"00:00\",\"步骤\"]), tags(数组)。只返回 JSON，不要解释。"},
+        {type:"image_url",image_url:{url:pendingCover}}]}]})});
+    if(!r.ok)throw new Error("HTTP "+r.status);
+    const j=await r.json();const content=j.choices&&j.choices[0].message.content;
+    const m=content.match(/\{[\s\S]*\}/);if(!m)throw new Error("返回无 JSON");
+    const d=JSON.parse(m[0]);
+    document.getElementById("n-name").value=d.name||"";
+    document.getElementById("n-ing").value=(d.ings||[]).map(i=>Array.isArray(i)?i.join(" "):i).join("\n");
+    document.getElementById("n-step").value=(d.steps||[]).map(i=>Array.isArray(i)?i.join(" "):i).join("\n");
+    document.getElementById("n-tags").value=(d.tags||[]).join(",");
+    coverByName(d.name||document.getElementById("n-name").value);
+    statusEl.className="aistatus ok";
+    statusEl.textContent="✅ 已从视频画面识别菜名并配封面，请核对后保存。";
+  }catch(e){
+    statusEl.className="aistatus info";
+    statusEl.textContent="✅ 已用视频首帧做封面（视觉识别失败："+e.message+"，多为 CORS/密钥）。菜名请手填。";
+  }
+}
+
+/* ---------- settings ---------- */
+function openSettings(){
+  document.getElementById("ai-endpoint").value=aiCfg.endpoint||"";
+  document.getElementById("ai-key").value=aiCfg.key||"";
+  document.getElementById("ai-model").value=aiCfg.model||"";
+  document.getElementById("img-endpoint").value=aiCfg.imgEndpoint||"";
+  document.getElementById("img-key").value=aiCfg.imgKey||"";
+  document.getElementById("img-model").value=aiCfg.imgModel||"";
+  renderTagManager();
+  document.getElementById("settings").classList.add("active");
+}
+function renderTagManager(){
+  const el=document.getElementById("tag-manager");el.innerHTML="";
+  getCustomTags().forEach((t,i)=>{
+    const c=document.createElement("div");c.style.cssText="display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;background:var(--pri-soft);color:var(--pri);font-size:13px;font-weight:500";
+    c.innerHTML=`<span>${t}</span><button onclick="event.stopPropagation();removeCustomTag(${i})" style="background:none;border:0;color:var(--sub);font-size:16px;cursor:pointer;line-height:1;padding:0 2px">×</button>`;
+    el.appendChild(c);
+  });
+}
+function addCustomTag(){
+  const v=document.getElementById("new-tag-input").value.trim();
+  if(!v){toast("先填分类名");return;}
+  const tags=getCustomTags();
+  if(tags.includes(v)){toast("分类已存在");return;}
+  tags.push(v);saveCustomTags(tags);renderTagManager();renderChips();
+  document.getElementById("new-tag-input").value="";
+  toast("已添加："+v);
+}
+function removeCustomTag(idx){
+  const tags=getCustomTags();
+  const name=tags[idx];
+  if(!confirm(`删除分类「${name}」？已有菜谱的标签不会消失，只是从筛选栏隐藏。`))return;
+  tags.splice(idx,1);saveCustomTags(tags);renderTagManager();renderChips();
+  toast("已删除："+name);
+}
+function resetToDefaults(){
+  if(!confirm("恢复为默认分类？你自定义的分类会全部丢失。"))return;
+  localStorage.removeItem(LS_TAGS);
+  renderTagManager();renderChips();
+  toast("已恢复默认分类");
+}
+function closeSettings(){document.getElementById("settings").classList.remove("active");}
+function saveAI(){aiCfg={endpoint:document.getElementById("ai-endpoint").value.trim(),key:document.getElementById("ai-key").value.trim(),model:document.getElementById("ai-model").value.trim(),imgEndpoint:document.getElementById("img-endpoint").value.trim(),imgKey:document.getElementById("img-key").value.trim(),imgModel:document.getElementById("img-model").value.trim()};saveAICfg();closeSettings();toast("AI 设置已保存");}
+
+/* ---------- backup (export / import) ---------- */
+function exportBackup(){
+  const data={app:"C的私人厨房",version:3,exportedAt:new Date().toISOString(),recipes:recipes,places:places,customTags:getCustomTags(),aiCfg:aiCfg};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a");
+  const d=new Date(),pad=n=>String(n).padStart(2,"0");
+  a.download=`C的私厨备份_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.json`;
+  a.href=url;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+  toast("已导出 "+recipes.length+" 道菜谱");
+}
+function importBackup(input){
+  const f=input.files&&input.files[0];if(!f)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    try{
+      const data=JSON.parse(reader.result);
+      if(!data||!Array.isArray(data.recipes))throw new Error("不是有效的备份文件");
+      if(!confirm(`导入将用备份文件覆盖当前菜谱本（共 ${data.recipes.length} 道）。确定继续？`)){input.value="";return;}
+      recipes=data.recipes;saveRecipes();
+      if(data.places&&Array.isArray(data.places)){places=data.places;savePlaces();}
+      if(data.aiCfg){aiCfg=data.aiCfg;saveAICfg();}
+      if(data.customTags&&Array.isArray(data.customTags)){saveCustomTags(data.customTags);}
+      renderChips();applyFilter();renderIngChips();renderPlan();renderCityChips();renderPlaces();
+      closeSettings();toast("已导入 "+recipes.length+" 道菜谱");
+    }catch(e){toast("导入失败："+e.message);}
+    input.value="";
+  };
+  reader.readAsText(f);
+}
+
+/* ---------- share ---------- */
+let shareText="", shareHtml="", shareTitle="C的私人厨房";
+function shareRecipe(){
+  if(!curR)return;
+  const r=curR;
+  const ingsText=(r.ings||[]).map(i=>`• ${i[0]} ${i[1]||"适量"}`).join("\n");
+  const stepsText=(r.steps||[]).slice(0,6).map((s,i)=>`${i+1}. ${s[1]}`).join("\n");
+  const moreSteps=(r.steps||[]).length>6?`\n…共 ${r.steps.length} 个步骤`:"";
+  shareText=`🍳 ${r.name}
+
+📝 食材
+${ingsText||"（待补充）"}
+
+👨‍🍳 步骤
+${stepsText||"（待补充）"}${moreSteps}
+
+${r.note?"💡 "+r.note:""}
+${r.link?"🔗 原视频："+r.link:""}
+—— 来自「C的私人厨房」`;
+  const body=document.getElementById("share-body");
+  body.innerHTML=`<div class="share-card">
+    <div class="sc-name">${r.name}</div>
+    <div class="sc-sub">${(r.tags||[]).join(" · ")||"未分类"}</div>
+    <div class="sc-section">食材</div>
+    <div class="sc-ings">${ingsText||"<span style='opacity:.5'>待补充</span>"}</div>
+    <div class="sc-section">做法</div>
+    <div class="sc-steps">${stepsText||"<span style='opacity:.5'>待补充</span>"}${moreSteps?"\n"+moreSteps:""}</div>
+    ${r.note?"<div style='margin-top:12px;font-size:12px;opacity:.7'>💡 "+r.note+"</div>":""}
+    <div class="sc-brand">— C的私人厨房</div>
+  </div>`;
+  shareTitle=r.name+" — C的私人厨房";
+  showShare();
+}
+function showShare(){document.getElementById("share-body").innerHTML=shareHtml;document.getElementById("share-modal").classList.add("active");}
+function closeShareModal(){document.getElementById("share-modal").classList.remove("active");}
+async function copyShareCard(){
+  try{
+    await navigator.clipboard.writeText(shareText);
+    toast("已复制到剪贴板，直接粘贴发给朋友");
+  }catch(e){
+    const ta=document.createElement("textarea");ta.value=shareText;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();
+    toast("已复制到剪贴板");
+  }
+}
+async function nativeShare(){
+  if(navigator.share){
+    try{
+      await navigator.share({title:shareTitle,text:shareText});
+    }catch(e){if(e.name!=="AbortError")toast("分享取消");}
+  }else{
+    copyShareCard();
+  }
+}
+let tt=null;function toast(m){const t=document.getElementById("toast");t.textContent=m;t.classList.add("show");clearTimeout(tt);tt=setTimeout(()=>t.classList.remove("show"),1500);}
+
+/* ---------- service worker ---------- */
+if("serviceWorker" in navigator&&location.protocol.startsWith("http")){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+}
+
+/* ---------- init ---------- */
+renderChips();applyFilter();renderIngChips();renderPlan();renderCityChips();renderPlaces();
+</script>
+</body>
+</html>
